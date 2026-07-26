@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.vue';
+
+@theme {
+    /* 日本語表示を前提としたフォントスタック。Windows / macOS の標準ゴシックを優先する。 */
+    --font-sans: 'Inter', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic',
+        'Meiryo', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* 週報のステータス表現に使う配色。画面全体で同じ意味づけを保つ。 */
+    --color-status-draft: oklch(0.62 0.02 260);
+    --color-status-submitted: oklch(0.62 0.16 250);
+    --color-status-returned: oklch(0.65 0.17 40);
+    --color-status-approved: oklch(0.60 0.14 155);
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-slate-50 text-slate-900 antialiased;
+    }
+
+    /* 日本語の長文が読みやすいよう行間を少し広めに取る。 */
+    textarea,
+    p {
+        line-height: 1.75;
+    }
+}
