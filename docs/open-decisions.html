@@ -1,0 +1,614 @@
+<title>週報システム 未決事項一覧</title>
+
+<style>
+  :root {
+    --paper:      #EEEDE8;
+    --surface:    #F8F7F3;
+    --ink:        #191F28;
+    --ink-2:      #4A515D;
+    --ink-3:      #7C828D;
+    --rule:       #D7D5CD;
+    --rule-soft:  #E4E2DA;
+    --accent:     #C2452D;
+    --accent-bg:  rgba(194, 69, 45, 0.09);
+    --blue:       #2E4A6B;
+    --blue-bg:    rgba(46, 74, 107, 0.09);
+
+    --f-display: "Yu Mincho", YuMincho, "Hiragino Mincho ProN", "Noto Serif JP", "Times New Roman", serif;
+    --f-body:    "Yu Gothic", YuGothic, "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", sans-serif;
+    --f-mono:    ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:      #14171E;
+      --surface:    #1C202A;
+      --ink:        #E6E4DE;
+      --ink-2:      #A9AEB8;
+      --ink-3:      #767C88;
+      --rule:       #2E333F;
+      --rule-soft:  #262B35;
+      --accent:     #E4735A;
+      --accent-bg:  rgba(228, 115, 90, 0.13);
+      --blue:       #88ACD6;
+      --blue-bg:    rgba(136, 172, 214, 0.12);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper:      #14171E;
+    --surface:    #1C202A;
+    --ink:        #E6E4DE;
+    --ink-2:      #A9AEB8;
+    --ink-3:      #767C88;
+    --rule:       #2E333F;
+    --rule-soft:  #262B35;
+    --accent:     #E4735A;
+    --accent-bg:  rgba(228, 115, 90, 0.13);
+    --blue:       #88ACD6;
+    --blue-bg:    rgba(136, 172, 214, 0.12);
+  }
+
+  :root[data-theme="light"] {
+    --paper:      #EEEDE8;
+    --surface:    #F8F7F3;
+    --ink:        #191F28;
+    --ink-2:      #4A515D;
+    --ink-3:      #7C828D;
+    --rule:       #D7D5CD;
+    --rule-soft:  #E4E2DA;
+    --accent:     #C2452D;
+    --accent-bg:  rgba(194, 69, 45, 0.09);
+    --blue:       #2E4A6B;
+    --blue-bg:    rgba(46, 74, 107, 0.09);
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--f-body);
+    font-size: 16px;
+    line-height: 1.85;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 4.5rem 1.5rem 6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3.5rem;
+  }
+
+  /* ---- header ---- */
+
+  .masthead {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .eyebrow {
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    color: var(--ink-3);
+  }
+
+  .masthead h1 {
+    font-family: var(--f-display);
+    font-size: clamp(2rem, 5.5vw, 3rem);
+    font-weight: 600;
+    line-height: 1.28;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+  }
+
+  .lede {
+    max-width: 42rem;
+    color: var(--ink-2);
+    font-size: 0.96rem;
+  }
+
+  .tally {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.25rem;
+  }
+
+  .tally div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .tally .n {
+    font-family: var(--f-mono);
+    font-size: 1.6rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .tally .n.hot { color: var(--accent); }
+
+  .tally .k {
+    font-size: 0.76rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+  }
+
+  /* ---- settled premises ---- */
+
+  .settled {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 1.75rem 1.75rem 1.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .settled h2 {
+    font-family: var(--f-mono);
+    font-size: 0.74rem;
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    color: var(--ink-3);
+  }
+
+  .settled dl {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 0.6rem 1.5rem;
+    font-size: 0.9rem;
+  }
+
+  .settled dt {
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
+  }
+
+  .settled dd { color: var(--ink-2); }
+
+  /* ---- sections ---- */
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .group-head {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--ink);
+    margin-bottom: 0.5rem;
+  }
+
+  .group-head h2 {
+    font-family: var(--f-display);
+    font-size: 1.45rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .group-head .count {
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    color: var(--ink-3);
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- decision items ---- */
+
+  .item {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0 1.5rem;
+    padding: 1.6rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+
+  .item:last-child { border-bottom: none; }
+
+  .marks {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding-top: 0.2rem;
+  }
+
+  .id {
+    font-family: var(--f-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid var(--rule);
+    color: var(--ink-3);
+  }
+
+  .item.blocking .id {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--paper);
+  }
+
+  .flag {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .q {
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1.6;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+
+  .why {
+    font-size: 0.9rem;
+    color: var(--ink-2);
+    max-width: 40rem;
+  }
+
+  .rec {
+    display: grid;
+    grid-template-columns: 3.2rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+    font-size: 0.9rem;
+    background: var(--blue-bg);
+    padding: 0.65rem 0.85rem;
+    max-width: 40rem;
+  }
+
+  .rec .lbl {
+    font-family: var(--f-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--blue);
+  }
+
+  .affects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding-top: 0.15rem;
+  }
+
+  .affects span {
+    font-family: var(--f-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+    border: 1px solid var(--rule);
+    padding: 0.08rem 0.4rem;
+  }
+
+  /* ---- closing ---- */
+
+  .closing {
+    border-top: 2px solid var(--ink);
+    padding-top: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .closing h2 {
+    font-family: var(--f-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .closing p {
+    font-size: 0.92rem;
+    color: var(--ink-2);
+    max-width: 42rem;
+  }
+
+  .closing ol {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.92rem;
+    list-style: none;
+  }
+
+  .closing li {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .closing li code {
+    font-family: var(--f-mono);
+    font-size: 0.78rem;
+    color: var(--accent);
+  }
+
+  strong { font-weight: 600; }
+
+  @media (max-width: 620px) {
+    .item { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+    .marks { flex-direction: row; align-items: center; }
+    .settled dl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+    .settled dd { padding-bottom: 0.5rem; }
+    .rec { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">週報システム / 設計着手前</p>
+    <h1>決めていないこと</h1>
+    <p class="lede">要件定義書と画面設計書を書き始める前に判断が必要な事項の一覧。推奨案をそのまま採用する場合は、その旨だけ返せば確定として扱う。</p>
+    <div class="tally">
+      <div><span class="n">19</span><span class="k">未決事項</span></div>
+      <div><span class="n hot">3</span><span class="k">最優先（着手をふさぐ）</span></div>
+      <div><span class="n">3</span><span class="k">作成予定ドキュメント</span></div>
+    </div>
+  </header>
+
+  <section class="settled">
+    <h2>DECIDED / 確定済みの前提</h2>
+    <dl>
+      <dt>技術構成</dt>
+      <dd>Laravel 12 + Inertia + Vue 3 / MySQL（Ziggy は不採用）</dd>
+      <dt>ドキュメント配置</dt>
+      <dd>プロジェクト直下の <code>docs/</code></dd>
+      <dt>作成する書面</dt>
+      <dd>要件定義書・画面設計書</dd>
+      <dt>設計の粒度</dt>
+      <dd>画面設計書に基本設計は含めない。詳細設計は含める</dd>
+      <dt>対象機能</dt>
+      <dd>ログイン / 週報システムメニュー / 週報報告 / 承認 / 差し戻し</dd>
+      <dt>権限</dt>
+      <dd>メンバー・管理者の2種</dd>
+    </dl>
+  </section>
+
+  <section class="group">
+    <div class="group-head">
+      <h2>スコープ</h2>
+      <span class="count">SC · 4件</span>
+    </div>
+
+    <article class="item">
+      <div class="marks"><span class="id">SC-1</span></div>
+      <div class="body">
+        <p class="q">出力機能（CSV / PDF）を今回の対象に含めるか</p>
+        <p class="why">プロジェクトの定義は「記載 → 提出 → 承認 → 差し戻し → 出力」だが、今回挙がった機能一覧に出力が入っていない。</p>
+        <div class="rec"><span class="lbl">推奨</span><span>今回は対象外。要件定義書には「将来対応」として記載だけ残す。</span></div>
+        <div class="affects"><span>要件定義</span><span>画面設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">SC-2</span></div>
+      <div class="body">
+        <p class="q">未提出者の自動リマインド機能を今回の対象に含めるか</p>
+        <p class="why">未提出者の検出・メール送信・提出状況マトリクスを本システムの独自要素として位置づけていたが、今回の機能一覧にない。</p>
+        <div class="rec"><span class="lbl">推奨</span><span>今回は対象外。ただし独自要素のため、要件定義書に構想として明記する。</span></div>
+        <div class="affects"><span>要件定義</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">SC-3</span></div>
+      <div class="body">
+        <p class="q">管理者機能（利用者の登録・一覧）を含めるか</p>
+        <p class="why">機能一覧に挙がっていないが、利用者を登録する手段がないとログイン機能が成立しない。</p>
+        <div class="rec"><span class="lbl">推奨</span><span>利用者の一覧・登録・編集までを最小構成で含める。</span></div>
+        <div class="affects"><span>要件定義</span><span>画面設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">SC-4</span></div>
+      <div class="body">
+        <p class="q">ログアウト・パスワード再設定・プロフィール変更をどう扱うか</p>
+        <div class="rec"><span class="lbl">推奨</span><span>ログアウトのみ実装する。パスワード再設定とプロフィール変更は対象外。</span></div>
+        <div class="affects"><span>要件定義</span><span>画面設計</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="group">
+    <div class="group-head">
+      <h2>権限</h2>
+      <span class="count">AU · 4件</span>
+    </div>
+
+    <article class="item blocking">
+      <div class="marks"><span class="id">AU-1</span><span class="flag">最優先</span></div>
+      <div class="body">
+        <p class="q">承認するのは誰か</p>
+        <p class="why">当初は admin / manager / member の3ロールで、メンバーごとに承認者を割り当てる想定だった。権限が2種になったことで、承認の担当をどう決めるかが宙に浮いている。ここが決まらないと承認機能・差し戻し機能の画面が確定しない。</p>
+        <div class="rec"><span class="lbl">推奨</span><span>管理者が全メンバーの週報を承認する（承認者の割り当ては行わない）。</span></div>
+        <div class="affects"><span>要件定義</span><span>画面設計</span><span>DB設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">AU-2</span></div>
+      <div class="body">
+        <p class="q">部署の概念を残すか</p>
+        <p class="why">承認の担当に部署を使わないなら、部署は一覧の絞り込み用途だけになる。</p>
+        <div class="rec"><span class="lbl">推奨</span><span>残す。ただし権限判定には使わず、表示と絞り込みのみに用いる。</span></div>
+        <div class="affects"><span>DB設計</span><span>画面設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">AU-3</span></div>
+      <div class="body">
+        <p class="q">管理者自身も週報を書くか</p>
+        <p class="why">書く場合、その週報を誰が承認するのかを別途決める必要がある。</p>
+        <div class="rec"><span class="lbl">推奨</span><span>書かない。管理者は管理と承認の専任とする。</span></div>
+        <div class="affects"><span>要件定義</span><span>画面設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">AU-4</span></div>
+      <div class="body">
+        <p class="q">メンバーは他メンバーの週報を閲覧できるか</p>
+        <div class="rec"><span class="lbl">推奨</span><span>閲覧できない。メンバーが見られるのは自分の週報のみ。</span></div>
+        <div class="affects"><span>要件定義</span><span>画面設計</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="group">
+    <div class="group-head">
+      <h2>週報の業務ルール</h2>
+      <span class="count">WR · 6件</span>
+    </div>
+
+    <article class="item blocking">
+      <div class="marks"><span class="id">WR-1</span><span class="flag">最優先</span></div>
+      <div class="body">
+        <p class="q">週報に何を書くのか（記載内容の構造）</p>
+        <p class="why">自由記述型（今週の実績 / 来週の予定 / 課題）か、明細行型（案件・作業内容・工数）かで、入力画面もテーブル構成も大きく変わる。この一覧のなかで最も影響範囲が広い。</p>
+        <div class="rec"><span class="lbl">推奨</span><span>自由記述3項目に、任意入力の明細行（案件・工数）を組み合わせる。</span></div>
+        <div class="affects"><span>要件定義</span><span>画面設計</span><span>DB設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">WR-2</span></div>
+      <div class="body">
+        <p class="q">週の区切りと対象期間の作り方</p>
+        <p class="why">月曜〜日曜とするのか、また対象期間のレコードを管理者が手で作るのかバッチで自動生成するのか。</p>
+        <div class="rec"><span class="lbl">推奨</span><span>月曜〜日曜。対象期間はバッチで自動生成する。</span></div>
+        <div class="affects"><span>要件定義</span><span>DB設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">WR-3</span></div>
+      <div class="body">
+        <p class="q">提出期限を過ぎた週報を受け付けるか</p>
+        <div class="rec"><span class="lbl">推奨</span><span>期限後も提出できる。遅延フラグを立てて区別する。</span></div>
+        <div class="affects"><span>要件定義</span><span>DB設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">WR-4</span></div>
+      <div class="body">
+        <p class="q">承認後の修正と承認の取り消しを認めるか</p>
+        <div class="rec"><span class="lbl">推奨</span><span>承認後は編集不可。承認の取り消しも設けず、修正が必要な場合は差し戻しで対応する。</span></div>
+        <div class="affects"><span>要件定義</span><span>画面設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">WR-5</span></div>
+      <div class="body">
+        <p class="q">差し戻しコメントを必須にするか、履歴をどう見せるか</p>
+        <div class="rec"><span class="lbl">推奨</span><span>コメントは必須。週報詳細画面に状態遷移の履歴を時系列で表示する。</span></div>
+        <div class="affects"><span>要件定義</span><span>画面設計</span><span>DB設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">WR-6</span></div>
+      <div class="body">
+        <p class="q">下書き保存の有無と、1週あたりの件数制限</p>
+        <div class="rec"><span class="lbl">推奨</span><span>下書きあり。「利用者 × 対象週」で一意とし、1週につき1件に限定する。</span></div>
+        <div class="affects"><span>要件定義</span><span>DB設計</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="group">
+    <div class="group-head">
+      <h2>認証</h2>
+      <span class="count">AC · 2件</span>
+    </div>
+
+    <article class="item">
+      <div class="marks"><span class="id">AC-1</span></div>
+      <div class="body">
+        <p class="q">招待制を維持するか</p>
+        <p class="why">当初は招待トークンからパスワードを設定する方式を想定していた。維持する場合、ログイン機能に招待受諾画面が加わる。</p>
+        <div class="rec"><span class="lbl">推奨</span><span>管理者が直接登録して初期パスワードを発行する。招待制は将来対応。</span></div>
+        <div class="affects"><span>要件定義</span><span>画面設計</span><span>DB設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">AC-2</span></div>
+      <div class="body">
+        <p class="q">ログインIDはメールアドレスか社員番号か</p>
+        <div class="rec"><span class="lbl">推奨</span><span>メールアドレス。社員番号は表示用の属性として保持する。</span></div>
+        <div class="affects"><span>画面設計</span><span>DB設計</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="group">
+    <div class="group-head">
+      <h2>ドキュメント</h2>
+      <span class="count">DC · 3件</span>
+    </div>
+
+    <article class="item blocking">
+      <div class="marks"><span class="id">DC-1</span><span class="flag">最優先</span></div>
+      <div class="body">
+        <p class="q">テーブル定義とER図をどの書面に書くか</p>
+        <p class="why">画面設計書に基本設計を含めない方針のため、現状どちらの書面にもテーブル定義の置き場がない。</p>
+        <div class="rec"><span class="lbl">推奨</span><span><code>docs/</code> 配下にDB設計書を独立して作り、要件定義書・画面設計書・DB設計書の3本構成にする。</span></div>
+        <div class="affects"><span>ドキュメント構成</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">DC-2</span></div>
+      <div class="body">
+        <p class="q">画面設計書の「詳細設計」に何を含めるか</p>
+        <div class="rec"><span class="lbl">推奨</span><span>画面レイアウト図 / 項目定義（項目名・型・桁・必須・初期値）/ バリデーション / ボタン押下時の処理 / 画面遷移図 / メッセージ一覧。</span></div>
+        <div class="affects"><span>画面設計</span></div>
+      </div>
+    </article>
+
+    <article class="item">
+      <div class="marks"><span class="id">DC-3</span></div>
+      <div class="body">
+        <p class="q">画面IDの採番ルール</p>
+        <div class="rec"><span class="lbl">推奨</span><span><code>SCR-001</code> 形式の連番。機能単位でブロックを分けて採番する。</span></div>
+        <div class="affects"><span>画面設計</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="closing">
+    <h2>次にやること</h2>
+    <p>最優先の3件が決まれば、残る16件は推奨案のまま要件定義書の作成に入れる。この3件はいずれも後から変えると書き直しが大きい箇所。</p>
+    <ol>
+      <li><code>AU-1</code><span>承認するのは誰か</span></li>
+      <li><code>WR-1</code><span>週報に何を書くのか</span></li>
+      <li><code>DC-1</code><span>テーブル定義をどの書面に置くか</span></li>
+    </ol>
+  </section>
+
+</div>
