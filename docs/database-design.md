@@ -3,6 +3,7 @@
 | 版 | 日付 | 内容 |
 |---|---|---|
 | 1.0 | 2026-08-23 | 初版作成 |
+| 1.1 | 2026-09-14 | `reminder_logs` の `sent_at` / `result` を NULL 許可に変更（製造時の指摘反映） |
 
 ---
 
@@ -399,8 +400,8 @@ Laravel 標準の `users` テーブルに項目を追加して使用する。
 | `id` | BIGINT UNSIGNED | NO | AUTO | 主キー |
 | `user_id` | BIGINT UNSIGNED | NO | | 宛先の利用者 |
 | `weekly_period_id` | BIGINT UNSIGNED | NO | | 対象の週次期間 |
-| `sent_at` | DATETIME | NO | | 送信日時 |
-| `result` | ENUM('success','failed') | NO | | 送信結果 |
+| `sent_at` | DATETIME | YES | NULL | 送信日時。キュー投入時点では未確定のため NULL |
+| `result` | ENUM('success','failed') | YES | NULL | 送信結果。NULL は送信待ち |
 | `error_message` | TEXT | YES | NULL | 失敗時のエラー内容 |
 | `created_at` | TIMESTAMP | YES | NULL | 作成日時 |
 | `updated_at` | TIMESTAMP | YES | NULL | 更新日時 |
@@ -424,7 +425,9 @@ Laravel 標準の `users` テーブルに項目を追加して使用する。
 
 - `user_id` + `weekly_period_id` の一意制約により、同一利用者・同一対象週への
   二重送信を DB レベルで防止する（FR-RMD-04）
-- レコードはキュー投入時に作成し、送信結果が確定した時点で `result` を更新する
+- レコードはキュー投入時に作成し、送信結果が確定した時点で `sent_at` と `result` を更新する。
+  **投入時点では成否が決まっていないため、この2列は NULL 許可とする**（`result` が NULL の
+  レコードは送信待ちを意味する）
 - 送信に失敗したレコードが残るため、再送を行う場合はこのレコードを削除する運用とする
 
 ---

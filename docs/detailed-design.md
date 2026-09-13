@@ -3,6 +3,7 @@
 | 版 | 日付 | 内容 |
 |---|---|---|
 | 1.0 | 2026-08-23 | 初版作成 |
+| 1.1 | 2026-09-14 | ルートパラメータを暗黙のモデルバインディング用に変更、`ApprovalService::getListFor` への改名、`findTargetPeriod` / `countAssignedAsApprover` の追加、共有プロパティに `csrf_token` を追加（製造時の実装に合わせて修正） |
 
 ---
 
@@ -152,10 +153,10 @@ app/
 | GET | `/reports` | `ReportController@index` | RPT-01 | `\Inertia\Response` |
 | GET | `/reports/create` | `ReportController@create` | RPT-02 | `\Inertia\Response` |
 | POST | `/reports` | `ReportController@store` | ― | `\Illuminate\Http\RedirectResponse` |
-| GET | `/reports/{report_id}` | `ReportController@show` | RPT-03 | `\Inertia\Response` |
-| GET | `/reports/{report_id}/edit` | `ReportController@edit` | RPT-02 | `\Inertia\Response` |
-| PUT | `/reports/{report_id}` | `ReportController@update` | ― | `\Illuminate\Http\RedirectResponse` |
-| POST | `/reports/{report_id}/submit` | `ReportSubmissionController@store` | ― | `\Illuminate\Http\RedirectResponse` |
+| GET | `/reports/{report}` | `ReportController@show` | RPT-03 | `\Inertia\Response` |
+| GET | `/reports/{report}/edit` | `ReportController@edit` | RPT-02 | `\Inertia\Response` |
+| PUT | `/reports/{report}` | `ReportController@update` | ― | `\Illuminate\Http\RedirectResponse` |
+| POST | `/reports/{report}/submit` | `ReportSubmissionController@store` | ― | `\Illuminate\Http\RedirectResponse` |
 | GET | `/exports` | `ExportController@index` | CSV-01 | `\Inertia\Response` |
 | POST | `/exports` | `ExportController@store` | ― | `\Symfony\Component\HttpFoundation\StreamedResponse` |
 
@@ -167,16 +168,16 @@ URL のプレフィックスは `/manage`。
 | メソッド | URL | コントローラ@アクション | 画面ID | 戻り値の型 |
 |---|---|---|---|---|
 | GET | `/manage/approvals` | `Manage\ApprovalController@index` | APV-01 | `\Inertia\Response` |
-| GET | `/manage/approvals/{report_id}` | `Manage\ApprovalController@show` | APV-02 | `\Inertia\Response` |
-| POST | `/manage/approvals/{report_id}/approve` | `Manage\ApprovalController@approve` | ― | `\Illuminate\Http\RedirectResponse` |
-| POST | `/manage/approvals/{report_id}/return` | `Manage\ApprovalController@returnReport` | ― | `\Illuminate\Http\RedirectResponse` |
-| POST | `/manage/approvals/{report_id}/cancel` | `Manage\ApprovalController@cancelApproval` | ― | `\Illuminate\Http\RedirectResponse` |
+| GET | `/manage/approvals/{report}` | `Manage\ApprovalController@show` | APV-02 | `\Inertia\Response` |
+| POST | `/manage/approvals/{report}/approve` | `Manage\ApprovalController@approve` | ― | `\Illuminate\Http\RedirectResponse` |
+| POST | `/manage/approvals/{report}/return` | `Manage\ApprovalController@returnReport` | ― | `\Illuminate\Http\RedirectResponse` |
+| POST | `/manage/approvals/{report}/cancel` | `Manage\ApprovalController@cancelApproval` | ― | `\Illuminate\Http\RedirectResponse` |
 | GET | `/manage/users` | `Manage\UserController@index` | USR-01 | `\Inertia\Response` |
 | GET | `/manage/users/create` | `Manage\UserController@create` | USR-02 | `\Inertia\Response` |
 | POST | `/manage/users` | `Manage\UserController@store` | ― | `\Illuminate\Http\RedirectResponse` |
-| GET | `/manage/users/{user_id}/edit` | `Manage\UserController@edit` | USR-02 | `\Inertia\Response` |
-| PUT | `/manage/users/{user_id}` | `Manage\UserController@update` | ― | `\Illuminate\Http\RedirectResponse` |
-| PUT | `/manage/users/{user_id}/password` | `Manage\UserPasswordController@update` | ― | `\Illuminate\Http\RedirectResponse` |
+| GET | `/manage/users/{user}/edit` | `Manage\UserController@edit` | USR-02 | `\Inertia\Response` |
+| PUT | `/manage/users/{user}` | `Manage\UserController@update` | ― | `\Illuminate\Http\RedirectResponse` |
+| PUT | `/manage/users/{user}/password` | `Manage\UserPasswordController@update` | ― | `\Illuminate\Http\RedirectResponse` |
 | GET | `/manage/submission-status` | `Manage\SubmissionStatusController@index` | RMD-01 | `\Inertia\Response` |
 | GET | `/manage/reminder-settings` | `Manage\ReminderSettingController@edit` | RMD-02 | `\Inertia\Response` |
 | PUT | `/manage/reminder-settings` | `Manage\ReminderSettingController@update` | ― | `\Illuminate\Http\RedirectResponse` |
@@ -185,7 +186,7 @@ URL のプレフィックスは `/manage`。
 
 - `return` は PHP の予約語のため、差し戻しのアクション名は `returnReport` とする
 - `routes/manage.php` は `bootstrap/app.php` の `withRouting` で読み込む
-- Ziggy は使用しないため、Vue 側ではパスを直接記述する（例: `/reports/${report_id}/submit`）
+- Ziggy は使用しないため、Vue 側ではパスを直接記述する（例: `/reports/${report}/submit`）
 
 ---
 
@@ -295,7 +296,7 @@ enum ReportStatus: string
 | `getSelectablePeriods` | `User $user` | `Collection` | 週報が未作成の週次期間を取得（RPT-02 の対象週プルダウン用） |
 | `saveDraft` | `User $user`, `array $input` | `WeeklyReport` | 下書きを新規作成または更新（FR-RPT-06） |
 | `submit` | `WeeklyReport $report` | `void` | 状態を `submitted` に更新。`submitted_at` を設定し、提出期限を過ぎていれば `is_late` を true にする。履歴に `submit` を記録（FR-RPT-07, BR-04） |
-| `getDetail` | `int $report_id` | `WeeklyReport` | 週報と履歴を取得（FR-RPT-10） |
+| `getDetail` | `WeeklyReport $weekly_report` | `WeeklyReport` | 週報と履歴を取得（FR-RPT-10）。ルートの暗黙バインディングで解決したモデルを受け取る |
 
 **submit の処理詳細**
 
@@ -310,7 +311,7 @@ enum ReportStatus: string
 
 | メソッド | 引数 | 戻り値 | 処理 |
 |---|---|---|---|
-| `getWaitingListFor` | `User $approver`, `array $conditions` | `LengthAwarePaginator` | 自分が承認できる提出済みの週報を取得（FR-APV-01〜03） |
+| `getListFor` | `User $approver`, `array $conditions` | `LengthAwarePaginator` | 自分が承認できる週報を取得（FR-APV-01〜03）。既定は提出済みのみ。承認取り消しのため `status` に `approved` / `all` も指定できる |
 | `approve` | `WeeklyReport $report`, `User $approver` | `void` | 状態を `approved` に更新し、`approved_by` と `approved_at` を設定。履歴に `approve` を記録 |
 | `returnReport` | `WeeklyReport $report`, `User $approver`, `string $reason` | `void` | 状態を `returned` に更新。履歴に `return` と理由を記録 |
 | `cancelApproval` | `WeeklyReport $report`, `User $approver`, `string $reason` | `void` | 状態を `submitted` に戻し、`approved_by` と `approved_at` を NULL に更新。履歴に `cancel_approval` と理由を記録（BR-12） |
@@ -347,6 +348,7 @@ enum ReportStatus: string
 | `store` | `array $input` | `User` | 利用者を登録する。パスワードはハッシュ化する |
 | `update` | `User $user`, `array $input` | `void` | 利用者を更新する。パスワードは対象外 |
 | `updatePassword` | `User $user`, `string $new_password` | `void` | パスワードを再発行する |
+| `countAssignedAsApprover` | `User $user` | `int` | その利用者が何名の承認者に設定されているかを数える。権限をメンバーに変える／状態を停止にする際、承認者不在の週報が生じることを画面で知らせるために使う |
 
 ### 6.7 SubmissionStatusService
 
@@ -391,6 +393,7 @@ enum ReportStatus: string
 | `getSetting` | ― | `ReminderSetting` | 設定を取得する（先頭1件） |
 | `updateSetting` | `array $input` | `void` | 設定を更新する |
 | `shouldSendNow` | `CarbonInterface $now` | `bool` | 設定が有効で、かつ現在時刻が送信時刻と一致するか判定する |
+| `findTargetPeriod` | `CarbonInterface $now` | `?WeeklyPeriod` | 提出期限を過ぎた週次期間のうち最も新しいものを対象として返す |
 | `findUnsubmittedUsers` | `WeeklyPeriod $period` | `Collection` | 提出期限を過ぎた週次期間について、週報を提出していない有効な利用者を取得する（FR-RMD-02, 05） |
 | `dispatchReminders` | `WeeklyPeriod $period` | `int` | 未提出者ごとに送信ログを作成し、`SendReminderMailJob` をキューに投入する。投入件数を返す |
 | `recordResult` | `ReminderLog $log`, `ReminderResult $result`, `?string $error_message` | `void` | 送信結果を記録する（FR-RMD-07） |
@@ -609,6 +612,7 @@ sequenceDiagram
 | `auth.user.role` | 権限（`member` / `admin`） |
 | `auth.user.department_name` | 所属部署名 |
 | `auth.is_admin` | 管理者かどうかの判定フラグ |
+| `csrf_token` | CSRFトークン。CSV出力（CSV-01）は Inertia がファイル応答を扱えないため通常のフォーム送信とし、その隠しフィールドに使う |
 | `flash.success` | 完了メッセージ |
 | `flash.error` | エラーメッセージ |
 
