@@ -27,15 +27,21 @@ class HandleInertiaRequests extends Middleware
             'appName' => config('app.name'),
 
             // 画面側のナビゲーション表示・操作可否の判定に使う。権限の最終判定は
-            // 常にサーバ側で行い、ここで渡す値は表示制御専用とする。
-            // ロール・部署の共有は権限制御の実装時にこのプロパティへ追加する。
+            // 常にサーバ側で行い、ここで渡す値は表示制御専用とする（詳細設計書 10.1）。
             'auth' => [
                 'user' => $user === null ? null : [
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
+                    'role' => $user->role->value,
+                    'department_name' => $user->department?->name,
                 ],
+                'is_admin' => $user !== null && $user->isAdmin(),
             ],
+
+            // CSV出力はファイル応答のため Inertia を経由せず通常のフォームで送信する。
+            // そのトークンとして画面側に渡す。
+            'csrf_token' => fn (): string => csrf_token(),
 
             // 種別ごとに出し分けられるよう、フラッシュメッセージは個別キーで渡す。
             'flash' => [
