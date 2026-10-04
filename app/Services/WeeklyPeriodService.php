@@ -29,12 +29,21 @@ class WeeklyPeriodService
         $start_date = $date->copy()->startOfWeek(CarbonInterface::MONDAY);
         $end_date = $start_date->copy()->endOfWeek(CarbonInterface::SUNDAY);
 
-        return WeeklyPeriod::query()->firstOrCreate(
-            ['start_date' => $start_date->toDateString()],
-            [
-                'end_date' => $end_date->toDateString(),
-                'submission_deadline' => $end_date->copy()->addDay()->setTime(9, 0),
-            ]
-        );
+        // firstOrCreate は start_date を文字列として突き合わせるため、DATE 型の
+        // 格納形式が異なる環境（SQLite など）では既存レコードを見つけられず
+        // 二重生成になる。日付としての比較で存在確認する。
+        $existing_period = WeeklyPeriod::query()
+            ->whereDate('start_date', $start_date)
+            ->first();
+
+        if ($existing_period !== null) {
+            return $existing_period;
+        }
+
+        return WeeklyPeriod::query()->create([
+            'start_date' => $start_date->toDateString(),
+            'end_date' => $end_date->toDateString(),
+            'submission_deadline' => $end_date->copy()->addDay()->setTime(9, 0),
+        ]);
     }
 }
