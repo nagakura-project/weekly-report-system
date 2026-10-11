@@ -15,13 +15,13 @@ class WeeklyPeriodFactory extends Factory
     protected $model = WeeklyPeriod::class;
 
     /**
-     * 既定は当週。提出期限は対象週の翌日 9:00（BR-03）。
+     * 既定は当週。
      *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
-        return $this->attributesForWeekOf(Carbon::today());
+        return WeeklyPeriod::attributesForWeekOf(Carbon::today());
     }
 
     /**
@@ -29,7 +29,7 @@ class WeeklyPeriodFactory extends Factory
      */
     public function forWeekOf(CarbonInterface $date): static
     {
-        return $this->state(fn (array $attributes): array => $this->attributesForWeekOf($date));
+        return $this->state(fn (): array => WeeklyPeriod::attributesForWeekOf($date));
     }
 
     /**
@@ -38,20 +38,5 @@ class WeeklyPeriodFactory extends Factory
     public function deadlinePassed(): static
     {
         return $this->forWeekOf(Carbon::today()->subWeeks(2));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function attributesForWeekOf(CarbonInterface $date): array
-    {
-        $start_date = $date->copy()->startOfWeek(CarbonInterface::MONDAY);
-        $end_date = $start_date->copy()->endOfWeek(CarbonInterface::SUNDAY);
-
-        return [
-            'start_date' => $start_date->toDateString(),
-            'end_date' => $end_date->toDateString(),
-            'submission_deadline' => $end_date->copy()->addDay()->setTime(9, 0),
-        ];
     }
 }

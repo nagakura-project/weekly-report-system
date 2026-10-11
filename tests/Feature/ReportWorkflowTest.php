@@ -131,8 +131,10 @@ class ReportWorkflowTest extends TestCase
             'plan' => '修正した予定',
         ])->assertRedirect('/reports');
 
-        $this->assertSame(ReportStatus::SUBMITTED, $report->fresh()->status);
-        $this->assertSame('修正した実績', $report->fresh()->achievement);
+        $report->refresh();
+
+        $this->assertSame(ReportStatus::SUBMITTED, $report->status);
+        $this->assertSame('修正した実績', $report->achievement);
     }
 
     public function test_メンバーは他人の週報を閲覧できない(): void

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,9 +23,34 @@ class WeeklyPeriod extends Model
     protected function casts(): array
     {
         return [
-            'start_date' => 'date',
-            'end_date' => 'date',
+            'start_date' => DateOnly::class,
+            'end_date' => DateOnly::class,
             'submission_deadline' => 'datetime',
+        ];
+    }
+
+    /**
+     * 指定日が属する週の開始日（月曜、BR-01）
+     */
+    public static function startDateOfWeek(CarbonInterface $date): CarbonInterface
+    {
+        return $date->copy()->startOfWeek(CarbonInterface::MONDAY);
+    }
+
+    /**
+     * 指定日が属する週の期間（月曜〜日曜、BR-01）と提出期限（翌日 9:00、BR-03）
+     *
+     * @return array{start_date: string, end_date: string, submission_deadline: CarbonInterface}
+     */
+    public static function attributesForWeekOf(CarbonInterface $date): array
+    {
+        $start_date = self::startDateOfWeek($date);
+        $end_date = $start_date->copy()->endOfWeek(CarbonInterface::SUNDAY);
+
+        return [
+            'start_date' => $start_date->toDateString(),
+            'end_date' => $end_date->toDateString(),
+            'submission_deadline' => $end_date->copy()->addDay()->setTime(9, 0),
         ];
     }
 

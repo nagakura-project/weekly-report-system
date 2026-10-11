@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\UserStatus;
-use App\Models\ReminderSetting;
 use App\Models\User;
+use Database\Seeders\ReminderSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -12,6 +12,13 @@ use Tests\TestCase;
 class AuthTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const MANAGE_URLS = [
+        '/manage/approvals',
+        '/manage/users',
+        '/manage/submission-status',
+        '/manage/reminder-settings',
+    ];
 
     public function test_未ログインでメニューを開くとログイン画面へ遷移する(): void
     {
@@ -113,28 +120,23 @@ class AuthTest extends TestCase
 
     public function test_メンバーは管理画面にアクセスできない(): void
     {
-        $member = User::factory()->create();
+        $this->actingAs(User::factory()->create());
 
-        $this->actingAs($member)->get('/manage/approvals')->assertForbidden();
-        $this->actingAs($member)->get('/manage/users')->assertForbidden();
-        $this->actingAs($member)->get('/manage/submission-status')->assertForbidden();
-        $this->actingAs($member)->get('/manage/reminder-settings')->assertForbidden();
+        foreach (self::MANAGE_URLS as $url) {
+            $this->get($url)->assertForbidden();
+        }
     }
 
     public function test_管理者は管理画面にアクセスできる(): void
     {
-        $admin = User::factory()->admin()->create();
+        $this->actingAs(User::factory()->admin()->create());
 
         // リマインド設定は1レコードを前提とするため先に用意する
-        ReminderSetting::query()->create([
-            'is_enabled' => true,
-            'send_time' => '09:30:00',
-        ]);
+        $this->seed(ReminderSettingSeeder::class);
 
-        $this->actingAs($admin)->get('/manage/approvals')->assertOk();
-        $this->actingAs($admin)->get('/manage/users')->assertOk();
-        $this->actingAs($admin)->get('/manage/submission-status')->assertOk();
-        $this->actingAs($admin)->get('/manage/reminder-settings')->assertOk();
+        foreach (self::MANAGE_URLS as $url) {
+            $this->get($url)->assertOk();
+        }
     }
 
     public function test_停止中の判定は状態で行う(): void

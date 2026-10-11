@@ -36,7 +36,7 @@ class WeeklyReportFactory extends Factory
 
     public function submitted(): static
     {
-        return $this->state(fn (array $attributes): array => [
+        return $this->state([
             'status' => ReportStatus::SUBMITTED,
             'submitted_at' => now(),
         ]);
@@ -44,9 +44,8 @@ class WeeklyReportFactory extends Factory
 
     public function approved(User $approver): static
     {
-        return $this->state(fn (array $attributes): array => [
+        return $this->submitted()->state([
             'status' => ReportStatus::APPROVED,
-            'submitted_at' => now(),
             'approved_by' => $approver->id,
             'approved_at' => now(),
         ]);
@@ -54,9 +53,8 @@ class WeeklyReportFactory extends Factory
 
     public function returned(): static
     {
-        return $this->state(fn (array $attributes): array => [
+        return $this->submitted()->state([
             'status' => ReportStatus::RETURNED,
-            'submitted_at' => now(),
         ]);
     }
 }

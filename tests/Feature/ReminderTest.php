@@ -153,14 +153,12 @@ class ReminderTest extends TestCase
 
     public function test_対象は提出期限を過ぎた最新の週になる(): void
     {
-        // 実行する曜日に左右されないよう、どちらも確実に期限を過ぎた週にする
-        WeeklyPeriod::query()->delete();
-        WeeklyPeriod::factory()->forWeekOf(Carbon::today()->subWeeks(4))->create();
-        $newer = WeeklyPeriod::factory()->forWeekOf(Carbon::today()->subWeeks(3))->create();
+        // setUp の期間（2週前）より古い、期限を過ぎた週を足して最新が選ばれるか確かめる
+        WeeklyPeriod::factory()->forWeekOf(Carbon::today()->subWeeks(3))->create();
 
         $target = $this->reminder_service->findTargetPeriod(Carbon::now());
 
-        $this->assertSame($newer->id, $target?->id);
+        $this->assertSame($this->period->id, $target?->id);
     }
 
     public function test_提出期限前の週は対象にならない(): void
